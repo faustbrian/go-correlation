@@ -3,6 +3,7 @@ package httpcorrelation_test
 //lint:file-ignore SA1019 This compatibility test intentionally exercises the deprecated package.
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -34,7 +35,7 @@ func TestCanonicalHTTPPreservesLegacyIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	parent := correlation.Values{CorrelationID: "flow", RequestID: "parent"}
 	if _, err := middleware.Inject(request, parent); err != nil || request.Header.Get(httpcorrelation.CorrelationHeader) != "flow" {
 		t.Fatalf("Inject() headers = %v, error = %v", request.Header, err)

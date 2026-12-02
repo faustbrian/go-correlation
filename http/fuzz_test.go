@@ -1,6 +1,7 @@
 package httpcorrelation_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -24,7 +25,7 @@ func FuzzInboundHeaders(fuzz *testing.F) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 		request.Header[httpcorrelation.CorrelationHeader] = []string{correlationValue}
 		request.Header[httpcorrelation.RequestHeader] = []string{requestValue}
 		response := httptest.NewRecorder()

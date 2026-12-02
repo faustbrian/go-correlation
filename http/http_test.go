@@ -1,6 +1,7 @@
 package httpcorrelation_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -42,7 +43,7 @@ func TestMiddlewareTrustsOnlyDeclaredProxyAndCreatesRequestHop(t *testing.T) {
 		_, _ = writer.Write([]byte(values.CorrelationID.String() + "/" + values.RequestID.String() + "/" + values.CausationID.String()))
 	}))
 
-	trusted := httptest.NewRequest(http.MethodGet, "/", nil)
+	trusted := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	trusted.RemoteAddr = "trusted-proxy:443"
 	trusted.Header.Set(httpcorrelation.CorrelationHeader, "upstream-flow")
 	trusted.Header.Set(httpcorrelation.RequestHeader, "upstream-request")
@@ -52,7 +53,7 @@ func TestMiddlewareTrustsOnlyDeclaredProxyAndCreatesRequestHop(t *testing.T) {
 		t.Fatalf("trusted response = %q", trustedResponse.Body.String())
 	}
 
-	untrusted := httptest.NewRequest(http.MethodGet, "/", nil)
+	untrusted := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	untrusted.RemoteAddr = "internet:443"
 	untrusted.Header[httpcorrelation.CorrelationHeader] = []string{"spoofed-flow", "conflicting-flow"}
 	untrustedResponse := httptest.NewRecorder()
@@ -73,7 +74,7 @@ func TestMiddlewareRejectsConflictingHeadersWhenConfigured(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header[httpcorrelation.CorrelationHeader] = []string{"one", "two"}
 	response := httptest.NewRecorder()
 	middleware.Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
@@ -106,7 +107,7 @@ func TestMiddlewareRejectFailureHandlesIdentifierGenerationError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header[httpcorrelation.CorrelationHeader] = []string{"one", "two"}
 	response := httptest.NewRecorder()
 	middleware.Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
@@ -125,7 +126,7 @@ func TestOutboundInjectionCreatesNextHopWithoutOverwriting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := httptest.NewRequest(http.MethodPost, "https://example.com/hook", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "https://example.com/hook", nil)
 	parent := correlation.Values{
 		CorrelationID: correlation.MustCorrelationID("flow", correlation.Policy{}),
 		RequestID:     correlation.MustRequestID("parent", correlation.Policy{}),

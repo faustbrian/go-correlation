@@ -1,6 +1,7 @@
 package correlation_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -15,19 +16,19 @@ import (
 )
 
 func TestTrackHTTPQueueWebhookChainRetainsDistinctSemantics(t *testing.T) {
-	factory, _ := correlation.NewFactory(correlation.FactoryOptions{
+	factory := succeeded[*correlation.Factory](t)(correlation.NewFactory(correlation.FactoryOptions{
 		Generator: &sequenceGenerator{values: []string{
 			"http-ingest", "queue-message", "queue-attempt",
 			"webhook-delivery", "webhook-handler",
 		}},
-	})
+	}))
 	httpAdapter, _ := httpcorrelation.New(factory, httpcorrelation.Options{
 		Trust: func(*http.Request) bool { return true },
 	})
 	queueAdapter, _ := queuecorrelation.New(factory, queuecorrelation.Options{})
-	webhookAdapter, _ := webhookcorrelation.New(factory, webhookcorrelation.Options{
+	webhookAdapter := succeeded[*webhookcorrelation.Adapter](t)(webhookcorrelation.New(factory, webhookcorrelation.Options{
 		Trust: func(*http.Request) bool { return true },
-	})
+	}))
 
 	var queueMessage, queueAttempt, webhookDelivery, webhookHandler correlation.Values
 	metadata := map[string]string{}
@@ -45,7 +46,7 @@ func TestTrackHTTPQueueWebhookChainRetainsDistinctSemantics(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		outbound := httptest.NewRequest(http.MethodPost, "https://track.example/webhook", nil)
+		outbound := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "https://track.example/webhook", nil) //nolint:contextcheck // the next hop is a separate delivery that must not inherit the ingestion request's correlation context.
 		webhookDelivery, err = webhookAdapter.Send(outbound, queueAttempt)
 		if err != nil {
 			t.Fatal(err)
@@ -53,7 +54,7 @@ func TestTrackHTTPQueueWebhookChainRetainsDistinctSemantics(t *testing.T) {
 		webhookReceiver.ServeHTTP(httptest.NewRecorder(), outbound)
 	}))
 
-	request := httptest.NewRequest(http.MethodPost, "https://track.example/ingest", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "https://track.example/ingest", nil)
 	request.Header.Set(httpcorrelation.CorrelationHeader, "track-workflow")
 	request.Header.Set(httpcorrelation.RequestHeader, "client-request")
 	ingestion.ServeHTTP(httptest.NewRecorder(), request)
@@ -73,23 +74,23 @@ func TestTrackHTTPQueueWebhookChainRetainsDistinctSemantics(t *testing.T) {
 }
 
 func TestEveryTransportPreservesWorkflowAndRotatesAttemptIdentity(t *testing.T) {
-	factory, _ := correlation.NewFactory(correlation.FactoryOptions{
+	factory := succeeded[*correlation.Factory](t)(correlation.NewFactory(correlation.FactoryOptions{
 		Generator: &sequenceGenerator{values: []string{
 			"http-receive", "rpc-send", "rpc-receive", "queue-message",
 			"queue-attempt-one", "queue-attempt-two", "retry-attempt",
 			"scheduled-message", "scheduled-run", "webhook-send",
 			"webhook-receive",
 		}},
-	})
+	}))
 	httpAdapter, _ := httpcorrelation.New(factory, httpcorrelation.Options{
 		Trust: func(*http.Request) bool { return true },
 	})
 	rpcAdapter, _ := jsonrpccorrelation.New(factory, jsonrpccorrelation.Options{})
 	queueAdapter, _ := queuecorrelation.New(factory, queuecorrelation.Options{})
 	scheduleAdapter, _ := schedulecorrelation.New(factory, schedulecorrelation.Options{})
-	webhookAdapter, _ := webhookcorrelation.New(factory, webhookcorrelation.Options{
+	webhookAdapter := succeeded[*webhookcorrelation.Adapter](t)(webhookcorrelation.New(factory, webhookcorrelation.Options{
 		Trust: func(*http.Request) bool { return true },
-	})
+	}))
 
 	var hops []correlation.Values
 	webhookReceiver := webhookAdapter.Wrap(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
@@ -146,7 +147,7 @@ func TestEveryTransportPreservesWorkflowAndRotatesAttemptIdentity(t *testing.T) 
 		}
 		hops = append(hops, scheduledRun)
 
-		webhookRequest := httptest.NewRequest(http.MethodPost, "https://example.test/hook", nil)
+		webhookRequest := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "https://example.test/hook", nil) //nolint:contextcheck // the next hop is a separate delivery that must not inherit the ingestion request's correlation context.
 		webhookSent, err := webhookAdapter.Send(webhookRequest, scheduledRun)
 		if err != nil {
 			t.Fatal(err)
@@ -155,7 +156,7 @@ func TestEveryTransportPreservesWorkflowAndRotatesAttemptIdentity(t *testing.T) 
 		webhookReceiver.ServeHTTP(httptest.NewRecorder(), webhookRequest)
 	}))
 
-	request := httptest.NewRequest(http.MethodPost, "https://example.test/ingress", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "https://example.test/ingress", nil)
 	request.Header.Set(httpcorrelation.CorrelationHeader, "workflow")
 	request.Header.Set(httpcorrelation.RequestHeader, "client-request")
 	ingress.ServeHTTP(httptest.NewRecorder(), request)
@@ -185,5 +186,17 @@ func TestEveryTransportPreservesWorkflowAndRotatesAttemptIdentity(t *testing.T) 
 			hops[index].CausationID.String() != expected.causation {
 			t.Fatalf("hop %d = %#v, want request %q and cause %q", index, hops[index], expected.request, expected.causation)
 		}
+	}
+}
+
+// succeeded fails the test when a constructor returns an error.
+func succeeded[T any](t testing.TB) func(T, error) T {
+	t.Helper()
+	return func(value T, err error) T {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("unexpected error = %v", err)
+		}
+		return value
 	}
 }

@@ -36,7 +36,7 @@ func BenchmarkCarrierRejectsOversizedValue(b *testing.B) {
 // equivalent workload to crypto/rand-backed default generation.
 func BenchmarkFactoryNext(b *testing.B) {
 	generator := new(benchmarkGenerator)
-	factory, _ := correlation.NewFactory(correlation.FactoryOptions{Generator: generator})
+	factory := succeeded[*correlation.Factory](b)(correlation.NewFactory(correlation.FactoryOptions{Generator: generator}))
 	parent := correlation.Values{CorrelationID: "flow", RequestID: "parent"}
 	b.ReportAllocs()
 	for b.Loop() {
@@ -49,7 +49,7 @@ func BenchmarkFactoryNext(b *testing.B) {
 // BenchmarkDefaultFactoryCreate times two buffered UUIDv4 generations per root.
 // b.Loop excludes Factory construction; entropy-buffer refill remains in the loop.
 func BenchmarkDefaultFactoryCreate(b *testing.B) {
-	factory, _ := correlation.NewFactory(correlation.FactoryOptions{})
+	factory := succeeded[*correlation.Factory](b)(correlation.NewFactory(correlation.FactoryOptions{}))
 	b.ReportAllocs()
 	for b.Loop() {
 		if _, err := factory.Create(); err != nil {
@@ -61,7 +61,7 @@ func BenchmarkDefaultFactoryCreate(b *testing.B) {
 // BenchmarkDefaultFactoryNext times parent validation and one buffered UUIDv4
 // generation. b.Loop excludes configuration, not entropy-buffer refills.
 func BenchmarkDefaultFactoryNext(b *testing.B) {
-	factory, _ := correlation.NewFactory(correlation.FactoryOptions{})
+	factory := succeeded[*correlation.Factory](b)(correlation.NewFactory(correlation.FactoryOptions{}))
 	parent := correlation.Values{CorrelationID: "flow", RequestID: "parent"}
 	b.ReportAllocs()
 	for b.Loop() {

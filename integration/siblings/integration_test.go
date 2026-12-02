@@ -37,7 +37,7 @@ func TestRequestIDMiddlewareBridgeUsesExplicitLookup(t *testing.T) {
 			t.Fatalf("Adopt() = %#v, %v", adopted, err)
 		}
 	}))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 }
 
 func TestGoLogAndGoTelemetryUseStandardCorrelationAdapters(t *testing.T) {
