@@ -1,6 +1,7 @@
 package webhook_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -35,7 +36,7 @@ func TestWebhookSendAndTrustedReceiptPreserveCausation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := httptest.NewRequest(http.MethodPost, "https://receiver.example/hook", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "https://receiver.example/hook", nil)
 	parent := correlation.Values{
 		CorrelationID: correlation.MustCorrelationID("flow", correlation.Policy{}),
 		RequestID:     correlation.MustRequestID("queue-request", correlation.Policy{}),

@@ -157,7 +157,7 @@ func (codec *Codec) Inject(carrier Carrier, values Values) error {
 		if err := validate(field.value, codec.policy); err != nil {
 			return fmt.Errorf("%w: %w", ErrInvalidCarrier, err)
 		}
-		if len(carrier.Values(field.name)) != 0 {
+		if len(carrier.Values(field.name)) != 0 { //nolint:nilaway // Inject returned above when nilLike rejected a nil or typed-nil carrier.
 			return fmt.Errorf("%w: %s", ErrCarrierOverwrite, field.name)
 		}
 	}
@@ -172,7 +172,7 @@ func (codec *Codec) Inject(carrier Carrier, values Values) error {
 }
 
 func (codec *Codec) one(carrier Carrier, field string) (string, error) {
-	values := carrier.Values(field)
+	values := carrier.Values(field) //nolint:nilaway // the only caller, Extract, returns early when nilLike rejects a nil or typed-nil carrier.
 	if len(values) == 0 {
 		return "", nil
 	}

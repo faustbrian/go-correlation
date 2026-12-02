@@ -39,7 +39,7 @@ func TestMetadataIsExplicitAndStrictlyEncoded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(metadata["application"][0]) != `"kept"` || received.CorrelationID != parent.CorrelationID || received.CausationID.String() != "rpc-request" {
+	if len(metadata["application"]) == 0 || string(metadata["application"][0]) != `"kept"` || received.CorrelationID != parent.CorrelationID || received.CausationID.String() != "rpc-request" {
 		t.Fatalf("metadata = %v, received = %#v", metadata, received)
 	}
 

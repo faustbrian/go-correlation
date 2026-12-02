@@ -262,22 +262,22 @@ func TestFactoryReportsEveryGenerationFailure(t *testing.T) {
 		t.Fatalf("GeneratorFunc.New() = %q, %v", value, err)
 	}
 
-	factory, _ := NewFactory(FactoryOptions{Generator: &failingGenerator{err: errors.New("entropy")}})
+	factory := succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{err: errors.New("entropy")}}))
 	if _, err := factory.Start(); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("Start entropy error = %v", err)
 	}
-	factory, _ = NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"bad value"}}})
+	factory = succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"bad value"}}}))
 	if _, err := factory.Start(); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("Start invalid generated value error = %v", err)
 	}
 	count := 0
-	factory, _ = NewFactory(FactoryOptions{Generator: GeneratorFunc(func() (string, error) {
+	factory = succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: GeneratorFunc(func() (string, error) {
 		count++
 		if count == 1 {
 			return "flow", nil
 		}
 		return "", errors.New("entropy")
-	})})
+	})}))
 	if _, err := factory.Start(); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("partial Start error = %v", err)
 	}
@@ -317,36 +317,36 @@ func TestDefaultGeneratorAmortizesEntropyReads(t *testing.T) {
 }
 
 func TestFactoryRejectsMalformedParentsAndTrustedInbound(t *testing.T) {
-	factory, _ := NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"request"}}})
+	factory := succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"request"}}}))
 	if _, err := factory.Next(Values{}); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("empty parent error = %v", err)
 	}
 	if _, err := factory.Next(Values{CorrelationID: "flow"}); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("empty parent request error = %v", err)
 	}
-	factory, _ = NewFactory(FactoryOptions{Generator: &failingGenerator{err: errors.New("entropy")}})
+	factory = succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{err: errors.New("entropy")}}))
 	if _, err := factory.Next(Values{CorrelationID: "flow", RequestID: "parent"}); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("next request generation error = %v", err)
 	}
 	if _, err := factory.Accept(Values{CorrelationID: "bad value"}, InboundPolicy{TrustCorrelation: true}); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("invalid trusted correlation error = %v", err)
 	}
-	factory, _ = NewFactory(FactoryOptions{Generator: &failingGenerator{err: errors.New("entropy")}})
+	factory = succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{err: errors.New("entropy")}}))
 	if _, err := factory.Accept(Values{}, InboundPolicy{}); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("accept correlation generation error = %v", err)
 	}
 	count := 0
-	factory, _ = NewFactory(FactoryOptions{Generator: GeneratorFunc(func() (string, error) {
+	factory = succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: GeneratorFunc(func() (string, error) {
 		count++
 		if count == 1 {
 			return "flow", nil
 		}
 		return "", errors.New("entropy")
-	})})
+	})}))
 	if _, err := factory.Accept(Values{}, InboundPolicy{}); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("accept request generation error = %v", err)
 	}
-	factory, _ = NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"request"}}})
+	factory = succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"request"}}}))
 	if _, err := factory.Accept(Values{CorrelationID: "flow", RequestID: "bad value"}, InboundPolicy{TrustCorrelation: true, TrustRequestAsCausation: true}); !errors.Is(err, ErrGeneration) {
 		t.Fatalf("invalid trusted request error = %v", err)
 	}
@@ -405,7 +405,7 @@ func TestExternalAndPropagatorInvalidBoundaries(t *testing.T) {
 		}
 	}
 	codec, _ := NewCodec(CodecOptions{})
-	factory, _ := NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"request"}}})
+	factory := succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"request"}}}))
 	if _, err := NewPropagator(nil, codec); !errors.Is(err, ErrInvalidPropagator) {
 		t.Fatalf("nil factory error = %v", err)
 	}
@@ -425,7 +425,7 @@ func TestExternalAndPropagatorInvalidBoundaries(t *testing.T) {
 	if _, err := propagator.Receive(edgeCarrier{DefaultCorrelationField: {"bad value"}}, InboundPolicy{}); !errors.Is(err, ErrInvalidCarrier) {
 		t.Fatalf("invalid Receive error = %v", err)
 	}
-	factory, _ = NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"child"}}})
+	factory = succeeded[*Factory](t)(NewFactory(FactoryOptions{Generator: &failingGenerator{values: []string{"child"}}}))
 	propagator, _ = NewPropagator(factory, codec)
 	occupied := edgeCarrier{DefaultCorrelationField: {"occupied"}}
 	if _, err := propagator.Send(occupied, Values{CorrelationID: "flow", RequestID: "parent"}); !errors.Is(err, ErrCarrierOverwrite) {
@@ -437,5 +437,17 @@ func TestContextForeignValueCannotCollide(t *testing.T) {
 	ctx := context.WithValue(context.Background(), foreignContextKey("correlation"), Values{CorrelationID: "foreign"})
 	if _, ok := FromContext(ctx); ok {
 		t.Fatal("foreign context key collided")
+	}
+}
+
+// succeeded fails the test when a constructor returns an error.
+func succeeded[T any](t testing.TB) func(T, error) T {
+	t.Helper()
+	return func(value T, err error) T {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("unexpected error = %v", err)
+		}
+		return value
 	}
 }

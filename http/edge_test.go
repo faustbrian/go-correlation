@@ -1,6 +1,7 @@
 package httpcorrelation
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -36,17 +37,17 @@ func TestHTTPAdapterConfigurationAndNilBoundaries(t *testing.T) {
 	}
 
 	response := httptest.NewRecorder()
-	(*Middleware)(nil).Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+	(*Middleware)(nil).Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(response, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 	if response.Code != http.StatusInternalServerError {
 		t.Fatalf("nil middleware status = %d", response.Code)
 	}
 	middleware, _ := New(factory, Options{})
 	response = httptest.NewRecorder()
-	middleware.Wrap(nil).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+	middleware.Wrap(nil).ServeHTTP(response, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 	if response.Code != http.StatusInternalServerError {
 		t.Fatalf("nil handler status = %d", response.Code)
 	}
-	if _, err := (*Middleware)(nil).Inject(httptest.NewRequest(http.MethodGet, "/", nil), correlation.Values{}); !errors.Is(err, ErrInvalidOptions) {
+	if _, err := (*Middleware)(nil).Inject(httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil), correlation.Values{}); !errors.Is(err, ErrInvalidOptions) {
 		t.Fatalf("nil middleware Inject() error = %v", err)
 	}
 	if _, err := middleware.Inject(nil, correlation.Values{}); !errors.Is(err, ErrInvalidOptions) {
@@ -57,7 +58,7 @@ func TestHTTPAdapterConfigurationAndNilBoundaries(t *testing.T) {
 func TestHTTPAdapterReplacementGenerationAndNilHeader(t *testing.T) {
 	factory, _ := correlation.NewFactory(correlation.FactoryOptions{Generator: &edgeGenerator{values: []string{"fresh-flow", "fresh-request", "child"}}})
 	middleware, _ := New(factory, Options{})
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header[CorrelationHeader] = []string{"one", "two"}
 	response := httptest.NewRecorder()
 	middleware.Wrap(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
@@ -67,7 +68,7 @@ func TestHTTPAdapterReplacementGenerationAndNilHeader(t *testing.T) {
 		}
 	})).ServeHTTP(response, request)
 
-	outbound := httptest.NewRequest(http.MethodPost, "/", nil)
+	outbound := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", nil)
 	outbound.Header = nil
 	parent := correlation.Values{CorrelationID: "fresh-flow", RequestID: "fresh-request"}
 	if _, err := middleware.Inject(outbound, parent); err != nil || outbound.Header.Get(RequestHeader) != "child" {
@@ -79,7 +80,7 @@ func TestHTTPAdapterReplacementGenerationAndNilHeader(t *testing.T) {
 	response = httptest.NewRecorder()
 	failing.Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		t.Fatal("generation failure reached handler")
-	})).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+	})).ServeHTTP(response, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 	if response.Code != http.StatusInternalServerError {
 		t.Fatalf("generation failure status = %d", response.Code)
 	}
@@ -88,7 +89,7 @@ func TestHTTPAdapterReplacementGenerationAndNilHeader(t *testing.T) {
 func TestHTTPAdapterDoesNotTrustInboundByDefault(t *testing.T) {
 	factory, _ := correlation.NewFactory(correlation.FactoryOptions{Generator: &edgeGenerator{values: []string{"generated-flow", "generated-request"}}})
 	middleware, _ := New(factory, Options{})
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header.Set(CorrelationHeader, "spoofed-flow")
 	request.Header.Set(RequestHeader, "spoofed-request")
 	response := httptest.NewRecorder()
@@ -110,7 +111,7 @@ func TestRejectPolicyAcceptsValidMetadataAndHeadersTrackCausation(t *testing.T) 
 		Invalid: RejectInvalid,
 		Trust:   func(*http.Request) bool { return true },
 	})
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	request.Header.Set(CorrelationHeader, "flow")
 	request.Header.Set(RequestHeader, "parent")
 	response := httptest.NewRecorder()
