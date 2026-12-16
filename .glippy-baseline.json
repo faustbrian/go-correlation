@@ -1,4 +1,26 @@
 {
   "schema_version": 2,
-  "entries": []
+  "entries": [
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "correlation.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "392509c85547fd843b2e5e3452ded597826b13fd3ad4b43486bd9612162f234c",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "correlation.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "3e0adbb8e5422d0e65444dd2ff64d55ccdefa00c97b95204379762914595fa40",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "correlation.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "9418965c5584e418fe0087feefbb94b996932f633ea21e34dc266e671106deab",
+      "count": 1
+    }
+  ]
 }
