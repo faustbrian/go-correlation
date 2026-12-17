@@ -5,8 +5,8 @@
 The stable root module is installed as
 `github.com/faustbrian/go-correlation@v1`; root releases use `vX.Y.Z` tags.
 The module minimum remains Go 1.27.0; development and CI use Go 1.27.2.
-Public API compatibility is checked against
-[`api/baseline.txt`](../api/baseline.txt).
+CI checks public API compatibility against each pull request's base with
+apidiff.
 
 The runtime dependencies are the published `identifier` module for secure
 default generation and OpenTelemetry trace contracts for optional links. The

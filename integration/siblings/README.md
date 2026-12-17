@@ -39,8 +39,7 @@ this module's `go.mod` and `go.sum`:
 GOTOOLCHAIN=go1.27.0 GOWORK=off go test ./...
 ```
 
-From the repository root, `make check` includes the harness in the aggregate
-repository contract. No network service, credentials, environment variables,
+From the repository root, `scripts/check.sh` includes the harness. No network service, credentials, environment variables,
 database, or global telemetry initialization are required.
 
 ## Ownership and lifecycle
@@ -75,5 +74,3 @@ publication.
 - [Contributing](https://github.com/faustbrian/go-correlation/blob/main/CONTRIBUTING.md)
 - [Repository changelog](https://github.com/faustbrian/go-correlation/blob/main/CHANGELOG.md)
 - [License](https://github.com/faustbrian/go-correlation/blob/main/LICENSE)
-- [Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/README.md)
-- [Foundations family guidance](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/design-language.md#package-families-and-selection)
