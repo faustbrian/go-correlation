@@ -16,9 +16,9 @@ using statement coverage as a substitute for behavior.
 | Bounded parsing | Core codecs cap values at eight. HTTP stops collecting at the ninth value, and JSON-RPC rejects excess values and encoded identifiers before decoding. |
 | Test sensitivity | Mutation gates invert precedence, trust, fresh generation, immediate causation, overwrite, transport bounds, deterministic versioning, and disclosure defaults. |
 
-`golib check --all` runs the ordinary suite, race detector, exact production
-coverage gate, fuzz targets, mutation suite, benchmarks, sibling integration,
-documentation and API checks, linters, vulnerability analysis, and NilAway.
+CI runs the ordinary suite with the race detector, fuzz smoke targets, sibling
+integration, documentation and API checks, glippy, vulnerability analysis and
+gosec.
 
 Choose the next guide in the [documentation index](README.md)
 or return to the [repository entry](../README.md) for installation and ownership.

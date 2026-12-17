@@ -21,8 +21,8 @@ types so values cross old and new imports without conversion.
 
 Use `NewDeterministic` only after a privacy review. Use `Disclose` indirectly
 through the log and telemetry packages unless implementing another bounded
-observability adapter. The generated [API baseline](../api/baseline.txt) is the
-authoritative exported-symbol inventory.
+observability adapter. The Go package documentation is the authoritative
+exported-symbol inventory; CI checks it for incompatible changes with apidiff.
 
 Choose the next guide in the [documentation index](README.md)
 or return to the [repository entry](../README.md) for installation and ownership.

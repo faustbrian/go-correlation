@@ -1,6 +1,6 @@
 # Documentation
 
-[Repository entry](../README.md) · [Versioned ecosystem](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/README.md)
+[Repository entry](../README.md)
 
 Start with the [README quick start](../README.md#quick-start) and its
 [compiler-checked example](../example_test.go). The root module is the sole
@@ -40,7 +40,6 @@ remain deprecated compatibility implementations and identity authorities.
 - [FAQ](faq.md)
 - [Compatibility](compatibility.md)
 - [Verification](verification.md) and [assurance](assurance.md)
-- [Source documentation audit](source-documentation-audit.md)
 - [Sibling interoperability harness](../integration/siblings/README.md)
 
 ## Project and ecosystem
@@ -48,8 +47,6 @@ remain deprecated compatibility implementations and identity authorities.
 - [Changelog](../CHANGELOG.md), [contributing](../CONTRIBUTING.md), and
   [license](../LICENSE)
 - [Support](../SUPPORT.md) and [private security reporting](../SECURITY.md)
-- [Versioned Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/README.md)
-- [Foundations package family](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/design-language.md#package-families-and-selection)
 
 ## Complete documentation map
 
@@ -68,7 +65,6 @@ remain deprecated compatibility implementations and identity authorities.
 - [Privacy](privacy.md) — `docs/privacy.md`
 - [Propagation matrix](propagation.md) — `docs/propagation.md`
 - [Semantics](semantics.md) — `docs/semantics.md`
-- [Source documentation audit](source-documentation-audit.md) — `docs/source-documentation-audit.md`
 - [Troubleshooting](troubleshooting.md) — `docs/troubleshooting.md`
 - [Trust and precedence](trust.md) — `docs/trust.md`
 - [Verification](verification.md) — `docs/verification.md`
