@@ -5,6 +5,8 @@ versioning once released.
 
 ## Unreleased
 
+## 1.1.5 - 2026-12-22
+
 ### Changed
 
 - Generate default hop IDs with `go-identifier/v3` v3.0.0. Its `uuid`

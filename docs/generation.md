@@ -3,7 +3,7 @@
 [Documentation index](README.md) · [Repository entry](../README.md)
 
 The zero-option factory creates canonical UUIDv4 values through
-`go-identifier/v2/uuid`. Each factory owns a bounded buffer over
+`go-identifier/v3/uuid`. Each factory owns a bounded buffer over
 `crypto/rand.Reader` so concurrent request identity generation amortizes
 system entropy reads without global mutable state. There is no
 ambient generator and callers may inject an instance-scoped generator for
