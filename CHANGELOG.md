@@ -7,6 +7,9 @@ versioning once released.
 
 ### Changed
 
+- Generate default hop IDs with `go-identifier/v3` v3.0.0. Its `uuid`
+  package no longer requires pgx, so go-correlation no longer brings pgx
+  into a consumer's module graph. The public API is unchanged.
 - Run CI with this repository's own `scripts/check.sh` and standard tools
   pinned in `tools/go.mod`: `go vet`, race-enabled tests, glippy, govulncheck,
   gosec, gitleaks and apidiff. The repository no longer depends on
